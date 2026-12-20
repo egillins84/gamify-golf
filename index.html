@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" id="themeColorMeta" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Gamify Golf" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Gamify Golf Training App</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0e1311;
+      --surface-2: #161e1b;
+      --border: #22302a;
+      --text: #f1f5f3;
+      --muted: #93a39b;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-strong: #34d399;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+      --radius: 16px;
+      --shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    [data-theme="light"] {
+      --bg: #f3f6f4;
+      --surface: #ffffff;
+      --surface-2: #e9efec;
+      --border: #d2ddd7;
+      --text: #0f1c16;
+      --muted: #52635a;
+      --accent: #059669;
+      --accent-soft: rgba(5, 150, 105, 0.12);
+      --accent-strong: #047857;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --info: #0284c7;
+      --shadow: 0 6px 20px rgba(15,28,22,0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      min-height: 100vh;
+      overscroll-behavior-y: none;
+    }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+
+    /* Phase-Switch Floating Banner (stays visible even over Drill Runner) */
+    .phase-banner {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-140%);
+      z-index: 220;
+      width: calc(100% - 24px);
+      max-width: 520px;
+      background: var(--surface);
+      border: 2px solid var(--accent);
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.25s;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .phase-banner.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .phase-banner-ico {
+      width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+      background: var(--accent-soft); border: 1.5px solid var(--accent);
+      display: grid; place-items: center; font-size: 1.25rem;
+    }
+    .phase-banner-body { flex: 1; min-width: 0; }
+    .phase-banner-kicker {
+      font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--accent-strong);
+    }
+    .phase-banner-title { font-size: 0.98rem; font-weight: 800; margin: 2px 0; }
+    .phase-banner-sub { font-size: 0.8rem; color: var(--muted); }
+
+    /* Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-dot {
+      width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+      background: var(--accent-soft); border: 1.5px solid var(--accent);
+      display: grid; place-items: center; color: var(--accent-strong); font-size: 0.95rem;
+    }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+    .brand-title { font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 0.68rem; font-weight: 700; color: var(--accent-strong); text-transform: uppercase; letter-spacing: 0.06em; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px;
+      height: 36px; min-width: 36px; padding: 0 10px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.96); }
+
+    /* Main Container */
+    .app-shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px 16px calc(88px + env(safe-area-inset-bottom));
+    }
+
+    /* Fold-aware Dual-Pane Layout */
+    .dual-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 680px) {
+      .dual-grid { grid-template-columns: 1fr 1fr; align-items: start; }
+      .drills-grid { grid-template-columns: repeat(2, 1fr) !important; }
+      .app-shell { padding: 20px 24px calc(92px + env(safe-area-inset-bottom)); }
+    }
+    @media (min-width: 1024px) {
+      .drills-grid { grid-template-columns: repeat(3, 1fr) !important; }
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 6px 4px; border-radius: 12px; cursor: pointer;
+      font-size: 0.72rem; font-weight: 600;
+    }
+    .nav-btn span.ico { font-size: 1.2rem; line-height: 1; }
+    .nav-btn.active { color: var(--accent-strong); background: var(--accent-soft); }
+
+    /* Cards & Common UI */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 1rem; font-weight: 700; margin: 0 0 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 700;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+    }
+    .badge.accent { background: var(--accent-soft); color: var(--accent-strong); border-color: rgba(16,185,129,0.35); }
+    .badge.warn { background: rgba(245,158,11,0.14); color: var(--warn); border-color: rgba(245,158,11,0.35); }
+    .badge.info { background: rgba(56,189,248,0.14); color: var(--info); border-color: rgba(56,189,248,0.35); }
+
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .pill {
+      padding: 7px 13px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--muted); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* Segmented Toggle */
+    .seg-toggle {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px; margin-bottom: 12px;
+    }
+    .seg-btn {
+      padding: 8px 10px; border-radius: 9px; border: none;
+      background: transparent; color: var(--muted);
+      font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--accent); color: #fff;
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 11px 16px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text);
+      font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn.danger { background: rgba(239,68,68,0.14); color: var(--danger); border-color: rgba(239,68,68,0.35); }
+    .btn.sm { padding: 7px 11px; font-size: 0.78rem; border-radius: 9px; }
+    .btn.block { width: 100%; }
+
+    /* Drills Grid */
+    .drills-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .drill-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 15px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+      cursor: pointer; transition: border-color 0.15s;
+    }
+    .drill-card:hover { border-color: var(--accent); }
+    .drill-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .drill-name { font-size: 1rem; font-weight: 700; margin: 4px 0 2px; }
+
+    /* Active Drill Runner Overlay */
+    .runner-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: var(--bg);
+      display: none; flex-direction: column;
+      padding: calc(12px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+      overflow-y: auto;
+    }
+    .runner-overlay.open { display: flex; }
+    .runner-inner { max-width: 720px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; flex: 1; gap: 14px; }
+    .progress-track { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
+    .runner-prompt {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 20px 16px; text-align: center;
+    }
+    .prompt-big { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; margin: 6px 0; color: var(--accent-strong); }
+    .runner-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 8px; text-align: center;
+    }
+    .stat-val { font-size: 1.25rem; font-weight: 800; }
+    .stat-lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .action-pad { display: grid; gap: 10px; margin-top: auto; }
+    .action-btn {
+      padding: 18px 12px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--surface-2); font-size: 1rem; font-weight: 800; cursor: pointer;
+    }
+    .action-btn.good { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .action-btn.mid { background: rgba(245,158,11,0.18); color: var(--warn); border-color: rgba(245,158,11,0.4); }
+    .action-btn.bad { background: rgba(239,68,68,0.18); color: var(--danger); border-color: rgba(239,68,68,0.4); }
+    .action-btn:active { transform: scale(0.97); }
+
+    /* 9-Window Grid */
+    .nine-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-width: 280px; margin: 12px auto 0; }
+    .nine-cell {
+      padding: 8px 4px; border-radius: 8px; font-size: 0.7rem; font-weight: 700;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+    }
+    .nine-cell.target { background: var(--accent); color: #fff; border-color: var(--accent-strong); }
+    .nine-cell.done { opacity: 0.45; }
+
+    /* Metronome */
+    .tempo-lights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+    .tempo-light {
+      padding: 14px 8px; border-radius: 12px; text-align: center;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-weight: 800; font-size: 0.82rem; color: var(--muted);
+      transition: all 0.08s;
+    }
+    .tempo-light.lit {
+      background: var(--accent); color: #fff; border-color: var(--accent-strong);
+      transform: scale(1.03);
+    }
+
+    /* Session Timer & TPS Playbook */
+    .timer-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin: 6px 0 12px;
+      text-align: center;
+    }
+    .timer-display { font-size: 2.35rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.05; }
+    .block-countdown {
+      margin-top: 6px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--accent-strong);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .phase-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-top: 10px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .phase-card.active-phase { border-color: var(--accent); background: var(--accent-soft); }
+    .phase-card.done-phase { opacity: 0.62; }
+    .phase-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.88rem; gap: 6px; flex-wrap: wrap; }
+    .phase-subhead { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; gap: 6px; flex-wrap: wrap; }
+    .tps-tiles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+    /* Forms & Lists */
+    .input, .textarea, .select {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 0.9rem; margin-bottom: 10px;
+    }
+    .textarea { min-height: 76px; resize: vertical; }
+    .pinned-key {
+      border: 1.5px solid var(--accent); background: var(--accent-soft);
+      border-radius: var(--radius); padding: 14px; margin-bottom: 14px;
+    }
+    .log-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 10px;
+    }
+
+    /* Bag Table */
+    .club-row {
+      display: grid; grid-template-columns: 74px 1fr 56px 56px;
+      align-items: center; gap: 8px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .club-row:last-child { border-bottom: none; }
+    .bar-bg { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 150;
+      background: rgba(0,0,0,0.72);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; width: 100%; max-width: 420px;
+    }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .space-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Phase-Switch Alert Banner -->
+  <div class="phase-banner" id="phaseBanner" role="alert">
+    <div class="phase-banner-ico" id="phaseBannerIco">🔔</div>
+    <div class="phase-banner-body">
+      <div class="phase-banner-kicker" id="phaseBannerKicker">BLOCK SWITCH</div>
+      <div class="phase-banner-title" id="phaseBannerTitle">Time for Phase 2: Block Mechanics</div>
+      <div class="phase-banner-sub" id="phaseBannerSub">TPS Mode: Shot Analysis + Optimizer</div>
+    </div>
+    <button class="btn sm" id="phaseBannerDismiss">OK</button>
+  </div>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot">⛳</div>
+      <div class="brand-text">
+        <span class="brand-title">Gamify Golf</span>
+        <span class="brand-sub">Training App</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="fsBtn" title="Toggle Fullscreen">⛶</button>
+      <button class="icon-btn" id="themeBtn" title="Toggle Dark/Light Mode">☀️</button>
+      <button class="icon-btn" id="backupBtn" title="Backup / Restore">⚙️</button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+
+    <!-- TAB 1: DRILLS -->
+    <section id="tab-drills" class="tab-pane active">
+      <div class="pills" id="drillFilters">
+        <button class="pill active" data-cat="All">All (10)</button>
+        <button class="pill" data-cat="Driving">Driving</button>
+        <button class="pill" data-cat="Irons">Irons</button>
+        <button class="pill" data-cat="Wedges">Wedges</button>
+        <button class="pill" data-cat="Putting">Putting</button>
+      </div>
+      <div class="drills-grid" id="drillsGrid"></div>
+    </section>
+
+    <!-- TAB 2: PRACTICE (3:1 & 2:1 Tempo Metronome + TrackMan TPS v10.4 Structured Session) -->
+    <section id="tab-practice" class="tab-pane">
+      <div class="dual-grid">
+        <!-- Left Pane: Dual-Mode Tour Tempo Metronome -->
+        <div class="card">
+          <div class="card-title">
+            <span id="tempoCardHeading">Tour Tempo Metronome</span>
+            <span class="badge accent" id="tempoRatioBadge">3:1 • 24/8</span>
+          </div>
+
+          <div class="seg-toggle" id="tempoModeToggle">
+            <button class="seg-btn active" data-mode="3:1">3:1 Full Swing</button>
+            <button class="seg-btn" data-mode="2:1">2:1 Short Game & Putt</button>
+          </div>
+
+          <p class="muted" id="tempoModeHint" style="margin:0 0 10px;">Driver through full wedges: Start → Top → Impact.</p>
+
+          <div class="pills" id="tempoPresets"></div>
+
+          <div class="tempo-lights">
+            <div class="tempo-light" id="beat1">1. START</div>
+            <div class="tempo-light" id="beat2">2. TOP</div>
+            <div class="tempo-light" id="beat3">3. IMPACT</div>
+          </div>
+
+          <div class="row">
+            <button class="btn primary block" id="tempoToggleBtn">Start Metronome</button>
+            <button class="btn" id="tempoOnceBtn">1 Rep</button>
+          </div>
+        </div>
+
+        <!-- Right Pane: Structured Session + TrackMan TPS v10.4 Playbook -->
+        <div class="card">
+          <div class="card-title">
+            <span>Structured Session</span>
+            <div class="row" style="gap:6px;">
+              <button class="icon-btn" id="sessionAlertToggle" style="height:28px; min-width:28px; padding:0 8px; font-size:0.74rem;" title="Toggle phase switch chimes & vibration">🔔 Alerts On</button>
+              <span class="badge info">TPS v10.4</span>
+            </div>
+          </div>
+          <div class="pills" id="sessionDurPills" style="margin-bottom:8px;">
+            <button class="pill" data-min="30">30 Min</button>
+            <button class="pill active" data-min="45">45 Min</button>
+            <button class="pill" data-min="60">60 Min</button>
+          </div>
+          <div class="pills" id="tpsFocusPills">
+            <button class="pill active" data-focus="Full Bag">Full Bag</button>
+            <button class="pill" data-focus="Driving">Driving</button>
+            <button class="pill" data-focus="Irons">Irons</button>
+            <button class="pill" data-focus="Wedges">Wedges</button>
+          </div>
+
+          <div class="timer-box">
+            <div class="timer-display" id="sessionTimerDisplay">45:00</div>
+            <div class="block-countdown" id="blockCountdownDisplay">
+              <span class="badge accent">Phase 1 of 3</span>
+              <span>09:00 left in block</span>
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom:10px;">
+            <button class="btn primary block" id="timerStartBtn">Start Session</button>
+            <button class="btn" id="timerResetBtn">Reset</button>
+            <button class="btn" id="testChimeBtn" title="Test chime & vibration">🔔</button>
+          </div>
+
+          <div id="tpsPhasesContainer"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SWING LOG -->
+    <section id="tab-log" class="tab-pane">
+      <div class="dual-grid">
+        <div>
+          <div class="pinned-key" id="pinnedKeyCard">
+            <div class="space-between" style="margin-bottom:6px;">
+              <span class="badge accent">📌 Active Swing Key</span>
+              <span class="muted" id="pinnedKeyCat"></span>
+            </div>
+            <div id="pinnedKeyText" style="font-weight:700; font-size:1rem;">No swing key pinned yet. Pin your best feel below!</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Quick-Capture Feel / Note</div>
+            <select class="select" id="logCatInput">
+              <option value="Driver">Driver</option>
+              <option value="Irons">Irons</option>
+              <option value="Wedges">Wedges</option>
+              <option value="Putting">Putting</option>
+              <option value="Mental">Mental / Routine</option>
+            </select>
+            <textarea class="textarea" id="logTextInput" placeholder="e.g., Seat grip in left palm crevice, slight pause at top, wrist to target on fade..."></textarea>
+            <div class="row">
+              <button class="btn primary block" id="addLogBtn">Save Note</button>
+              <button class="btn" id="addPinLogBtn">Save & Pin</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="pills" id="logFilters">
+            <button class="pill active" data-cat="All">All</button>
+            <button class="pill" data-cat="Driver">Driver</button>
+            <button class="pill" data-cat="Irons">Irons</button>
+            <button class="pill" data-cat="Wedges">Wedges</button>
+            <button class="pill" data-cat="Putting">Putting</button>
+            <button class="pill" data-cat="Mental">Mental</button>
+          </div>
+          <div id="logFeed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MY BAG -->
+    <section id="tab-bag" class="tab-pane">
+      <div class="card">
+        <div class="card-title">
+          <span>My Bag & Gapping (14 Clubs)</span>
+          <span class="badge accent">Sea Level / Carry</span>
+        </div>
+        <p class="muted" style="margin:0 0 12px;">Tap any club to update carry, total, or typical miss.</p>
+        <div class="club-row" style="font-size:0.72rem; color:var(--muted); font-weight:700; text-transform:uppercase; padding-top:0;">
+          <div>Club</div>
+          <div>Carry Bar & Spec</div>
+          <div style="text-align:right;">Carry</div>
+          <div style="text-align:right;">Gap</div>
+        </div>
+        <div id="bagList"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="drills"><span class="ico">🎯</span>Drills</button>
+    <button class="nav-btn" data-tab="practice"><span class="ico">⏱️</span>Practice</button>
+    <button class="nav-btn" data-tab="log"><span class="ico">📝</span>Swing Log</button>
+    <button class="nav-btn" data-tab="bag"><span class="ico">🏌️</span>My Bag</button>
+  </nav>
+
+  <!-- Active Drill Runner Overlay -->
+  <div class="runner-overlay" id="drillRunner">
+    <div class="runner-inner">
+      <div class="space-between">
+        <div>
+          <span class="badge accent" id="runnerCat">Driving</span>
+          <h2 style="margin:4px 0 0; font-size:1.25rem;" id="runnerTitle">Drill Title</h2>
+        </div>
+        <div class="row">
+          <button class="btn sm" id="runnerUndoBtn">↩ Undo</button>
+          <button class="btn sm danger" id="runnerCloseBtn">✕ Exit</button>
+        </div>
+      </div>
+
+      <div class="progress-track"><div class="progress-fill" id="runnerProgress"></div></div>
+
+      <div class="runner-stats">
+        <div class="stat-box"><div class="stat-val" id="runnerRepVal">1 / 10</div><div class="stat-lbl">Shot</div></div>
+        <div class="stat-box"><div class="stat-val" id="runnerScoreVal">0</div><div class="stat-lbl" id="runnerScoreLbl">Score</div></div>
+        <div class="stat-box"><div class="stat-val" id="runnerPbVal">—</div><div class="stat-lbl">PB</div></div>
+      </div>
+
+      <div class="runner-prompt">
+        <div class="muted" id="runnerSubPrompt">Setup instruction</div>
+        <div class="prompt-big" id="runnerMainPrompt">Ready</div>
+        <div id="runnerExtraVisual"></div>
+      </div>
+
+      <div class="action-pad" id="runnerActionPad"></div>
+    </div>
+  </div>
+
+  <!-- Summary / Edit / Backup Modals -->
+  <div class="modal-bg" id="summaryModal">
+    <div class="modal-box">
+      <h3 style="margin:0 0 8px;" id="sumTitle">Drill Complete!</h3>
+      <p class="muted" id="sumSubtitle" style="margin:0 0 14px;"></p>
+      <div class="stat-box" style="margin-bottom:14px;">
+        <div class="stat-val" id="sumBigScore" style="font-size:2rem; color:var(--accent-strong);">0</div>
+        <div class="stat-lbl" id="sumResultBadge">FINAL SCORE</div>
+      </div>
+      <div class="row">
+        <button class="btn primary block" id="sumRetryBtn">Run Again</button>
+        <button class="btn block" id="sumDoneBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="clubModal">
+    <div class="modal-box">
+      <h3 style="margin:0 0 12px;" id="clubModalTitle">Edit Club</h3>
+      <label class="muted">Model / Spec</label>
+      <input class="input" id="editClubSpec" />
+      <div class="row">
+        <div style="flex:1;">
+          <label class="muted">Carry (yds)</label>
+          <input class="input" type="number" id="editClubCarry" />
+        </div>
+        <div style="flex:1;">
+          <label class="muted">Total (yds)</label>
+          <input class="input" type="number" id="editClubTotal" />
+        </div>
+      </div>
+      <label class="muted">Typical Miss / Dispersion</label>
+      <input class="input" id="editClubMiss" placeholder="e.g., 8 yds right" />
+      <div class="row">
+        <button class="btn primary block" id="saveClubBtn">Save</button>
+        <button class="btn block" id="cancelClubBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="backupModal">
+    <div class="modal-box">
+      <h3 style="margin:0 0 8px;">Backup & Restore</h3>
+      <p class="muted" style="margin:0 0 12px;">Export your PBs, swing notes, and bag gapping as JSON, or paste a backup to restore.</p>
+      <textarea class="textarea" id="backupText" placeholder="JSON backup appears here..."></textarea>
+      <div class="row" style="margin-bottom:10px;">
+        <button class="btn primary block" id="exportDataBtn">Export JSON</button>
+        <button class="btn block" id="importDataBtn">Restore JSON</button>
+      </div>
+      <button class="btn sm block" id="closeBackupBtn">Close</button>
+    </div>
+  </div>
+
+  <script>
+    // Register Service Worker for Offline PWA Support
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // ---------- DEFAULT DATA ----------
+    const DEFAULT_BAG = [
+      { id: 'dr', name: 'Driver', spec: '9° SIM Max • Ventus Blue+ TX', carry: 268, total: 285, miss: 'Slight draw / pull' },
+      { id: '3w', name: '3-Wood', spec: 'SIM Max 3W', carry: 242, total: 256, miss: '10 yds right' },
+      { id: '3i', name: '3-Iron', spec: 'Mizuno Pro Fli-Hi • F5 X', carry: 222, total: 235, miss: 'Fairway finder' },
+      { id: '4i', name: '4-Iron', spec: 'Titleist T250 BV (2° weak)', carry: 204, total: 214, miss: '8 yds left' },
+      { id: '5i', name: '5-Iron', spec: 'Titleist T250 BV (2° weak)', carry: 190, total: 198, miss: '6 yds left' },
+      { id: '6i', name: '6-Iron', spec: 'Titleist T250 BV (2° weak)', carry: 176, total: 183, miss: '5 yds left' },
+      { id: '7i', name: '7-Iron', spec: 'Titleist T250 BV (2° weak)', carry: 162, total: 169, miss: 'Stock draw' },
+      { id: '8i', name: '8-Iron', spec: 'Titleist T250 BV (2° weak)', carry: 150, total: 155, miss: 'Pin seeker' },
+      { id: '9i', name: '9-Iron', spec: 'Titleist T250 BV (2° weak)', carry: 138, total: 142, miss: 'Tight dispersion' },
+      { id: 'pw', name: 'PW', spec: 'Titleist T250 BV (2° weak)', carry: 126, total: 129, miss: 'Slight pull' },
+      { id: 'gw', name: '50° GW', spec: 'Titleist T250 BV (2° weak)', carry: 112, total: 115, miss: 'Stock' },
+      { id: 'sw', name: '54° SW', spec: 'Mizuno Pro T-1 (S Grind)', carry: 98, total: 100, miss: 'Spinny' },
+      { id: 'lw', name: '58° LW', spec: 'Mizuno Pro T-1 (V Grind)', carry: 82, total: 83, miss: 'High soft' },
+      { id: 'pt', name: 'Putter', spec: 'Cleveland Frontline Elevado', carry: 0, total: 0, miss: 'Pistol 2.0 • 25g CW' }
+    ];
+
+    const DRILLS = [
+      {
+        id: 'fairway-corridor', cat: 'Driving', name: 'The Fairway Corridor',
+        desc: '10 tee shots into a 35-yd corridor. Fairway +2, Rough +1, Trouble -2. Pass: 12+ pts.',
+        reps: 10, pass: 12, unit: 'pts', lowerIsBetter: false, type: 'points',
+        buttons: [
+          { label: 'Fairway (+2)', pts: 2, cls: 'good' },
+          { label: 'Playable Rough (+1)', pts: 1, cls: 'mid' },
+          { label: 'Trouble / OB (-2)', pts: -2, cls: 'bad' }
+        ]
+      },
+      {
+        id: 'driver-recovery', cat: 'Driving', name: 'Driver + Recovery',
+        desc: '10 tee shots. Miss a fairway and the next shot forces your recovery club (3i/3W). +2 bonus for 3-in-a-row.',
+        reps: 10, pass: 7, unit: 'pts', lowerIsBetter: false, type: 'driver-recovery'
+      },
+      {
+        id: 'random-club-ladder', cat: 'Irons', name: 'Random Club Ladder',
+        desc: '12 shots switching randomly between 9i, 7i, and 5i. Track on-target hits & miss direction.',
+        reps: 12, pass: 8, unit: '/12', lowerIsBetter: false, type: 'club-ladder'
+      },
+      {
+        id: 'nine-window', cat: 'Irons', name: '9-Window Shot Shaping',
+        desc: 'Hit all 9 combinations of Low/Mid/High × Draw/Straight/Fade. 1 pt Height + 1 pt Curve (max 18).',
+        reps: 9, pass: 12, unit: '/18', lowerIsBetter: false, type: 'nine-window'
+      },
+      {
+        id: 'wedge-randomizer', cat: 'Wedges', name: 'Wedge Randomizer (40–100)',
+        desc: '10 random partial wedge yardages. <5 yds = 3 pts, 5–10 yds = 1 pt, >10 yds = 0. Goal: 15+.',
+        reps: 10, pass: 15, unit: 'pts', lowerIsBetter: false, type: 'wedge-random'
+      },
+      {
+        id: 'landing-zone', cat: 'Wedges', name: 'The Landing Zone Drill',
+        desc: '10 chips to a towel or landing spot. Score only where it lands, ignoring rollout. Pass: 7/10.',
+        reps: 10, pass: 7, unit: '/10', lowerIsBetter: false, type: 'points',
+        buttons: [
+          { label: 'Landed on Target (+1)', pts: 1, cls: 'good' },
+          { label: 'Missed Spot (0)', pts: 0, cls: 'bad' }
+        ]
+      },
+      {
+        id: 'par-18', cat: 'Wedges', name: 'Par-18 Scrambling',
+        desc: '9 varied stations around the green. Every station is Par 2. Score relative to Par 18.',
+        reps: 9, pass: 18, unit: 'strokes', lowerIsBetter: true, par: 18, type: 'scorecard',
+        buttons: [
+          { label: '1 (Hole-out)', pts: 1, cls: 'good' },
+          { label: '2 (Up & Down)', pts: 2, cls: 'mid' },
+          { label: '3 (+1)', pts: 3, cls: '' },
+          { label: '4+ (+2)', pts: 4, cls: 'bad' }
+        ]
+      },
+      {
+        id: 'three-foot-streak', cat: 'Putting', name: '3-Foot Streak (Sudden Death)',
+        desc: 'Make 12 consecutive 3-footers around the cup. Miss one and your streak resets to 0.',
+        reps: 12, pass: 12, unit: 'att', lowerIsBetter: true, type: 'streak'
+      },
+      {
+        id: 'lag-box', cat: 'Putting', name: 'The Lag Putting Box',
+        desc: '10 random putts (20–45 ft). Holed +3, Inside 3ft Past +2, Inside 3ft Short +1, Outside -1.',
+        reps: 10, pass: 14, unit: 'pts', lowerIsBetter: false, type: 'lag-box'
+      },
+      {
+        id: 'putting-18', cat: 'Putting', name: '18-Hole Putting Course',
+        desc: 'Randomized 18-hole putting round (Par 36). Earn a Clean Card badge for zero 3-putts.',
+        reps: 18, pass: 36, unit: 'putts', lowerIsBetter: true, par: 36, type: 'putting-18'
+      }
+    ];
+
+    const TPS_PLAYBOOK = {
+      'Full Bag': [
+        { phase: 'Phase 1: Warm-Up (20%)', mode: 'TPS Warm-Up Mode', tiles: ['Club Speed', 'Smash Factor', 'Dynamic Loft'], tip: 'Start with wedges → 7i → 3i → Driver. Lock in 3:1 tempo before chasing numbers.', drills: [] },
+        { phase: 'Phase 2: Block Mechanics (40%)', mode: 'Shot Analysis + Optimizer', tiles: ['Club Path', 'Face to Path', 'Low Point', 'Attack Angle'], tip: 'Work on one swing key at a time. Check face-to-path dispersion before moving on.', drills: ['nine-window', 'wedge-randomizer'] },
+        { phase: 'Phase 3: Random / Scoring (40%)', mode: 'Performance Center (Random)', tiles: ['Carry', 'Side Total', 'Landing Angle'], tip: 'Switch clubs every shot. Simulate tournament tee-to-green pressure.', drills: ['driver-recovery', 'random-club-ladder'] }
+      ],
+      'Driving': [
+        { phase: 'Phase 1: Speed & Strike Prep (20%)', mode: 'TPS Warm-Up Mode', tiles: ['Club Speed', 'Smash Factor', 'Impact Location'], tip: 'Hit 10 easy 7i/3i swings, then 5 smooth drivers at 85% effort to find center face.', drills: [] },
+        { phase: 'Phase 2: Launch Window (40%)', mode: 'Shot Analysis + TrackMan Optimizer', tiles: ['Attack Angle (+2° to +4°)', 'Spin Rate (2000–2500)', 'Face to Path'], tip: 'Dial in low-tee vs high-tee flight and eliminate the left-miss duck hook.', drills: ['fairway-corridor'] },
+        { phase: 'Phase 3: Course Pressure (40%)', mode: 'Target Practice / Virtual Course', tiles: ['Total', 'Side Total', 'Curve'], tip: 'Alternate Driver and 3-Iron fairway finder with strict corridor penalties.', drills: ['driver-recovery'] }
+      ],
+      'Irons': [
+        { phase: 'Phase 1: Strike & Turf (20%)', mode: 'TPS Warm-Up Mode', tiles: ['Low Point', 'Smash Factor', 'Carry'], tip: 'Groove ball-first contact with 9i and 7i before adding shape.', drills: [] },
+        { phase: 'Phase 2: Face Control (40%)', mode: 'Shot Analysis + 3DMA / Club Delivery', tiles: ['Face Angle', 'Club Path', 'Face to Path', 'Spin Loft'], tip: 'Practice intentional fades and draws; verify start line matches intent.', drills: ['nine-window'] },
+        { phase: 'Phase 3: Pin Hunting (40%)', mode: 'Test Center / Target Practice', tiles: ['Carry', 'Side', 'Height', 'Landing Angle'], tip: 'Never hit the same iron twice in a row. Log directional misses.', drills: ['random-club-ladder'] }
+      ],
+      'Wedges': [
+        { phase: 'Phase 1: Rhythm & Contact (20%)', mode: 'TPS Warm-Up Mode', tiles: ['Carry', 'Spin Rate', 'Launch Angle'], tip: 'Hit 10 stock 54° and 58° pitches focusing on crisp low-point control (try 2:1 tempo).', drills: [] },
+        { phase: 'Phase 2: Clock Matrix (40%)', mode: 'Shot Analysis (Wedge Matrix)', tiles: ['Carry', 'Spin Rate', 'Launch Angle', 'Landing Angle'], tip: 'Verify 50°/54°/58° partial swings (9:00, 10:30, Full) to lock in yardage windows.', drills: ['landing-zone'] },
+        { phase: 'Phase 3: Scoring Combine (40%)', mode: 'TrackMan Combine (40–100 yds)', tiles: ['Carry', 'From Pin', 'Strokes Gained'], tip: 'Hit randomized partial yardages with zero mulligans.', drills: ['wedge-randomizer'] }
+      ]
+    };
+
+    // ---------- STATE ----------
+    const STORAGE_KEY = 'gamify_golf_v1_state';
+    const LEGACY_KEY = 'rangelab_v2_state';
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.sessionAlerts === undefined) parsed.sessionAlerts = true;
+          return parsed;
+        }
+      } catch (e) {}
+      return {
+        theme: 'dark',
+        sessionAlerts: true,
+        pbs: {},
+        logs: [],
+        pinnedLogId: null,
+        bag: DEFAULT_BAG
+      };
+    }
+    let state = loadState();
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    // ---------- AUDIO ENGINE (SHARED) ----------
+    let audioCtx = null;
+    function ensureAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playTone(freq, dur = 0.08, vol = 0.28, delay = 0) {
+      const ctx = ensureAudioCtx();
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + dur);
+    }
+
+    function playPhaseSwitchChime() {
+      // Pleasant ascending double-chime (C6 -> E6 -> G6)
+      playTone(1046.5, 0.16, 0.30, 0.00);
+      playTone(1318.5, 0.16, 0.30, 0.16);
+      playTone(1568.0, 0.28, 0.32, 0.32);
+    }
+
+    function playSessionCompleteChime() {
+      // Celebratory 4-note completion fanfare
+      playTone(784.0, 0.14, 0.30, 0.00);
+      playTone(1046.5, 0.14, 0.30, 0.15);
+      playTone(1318.5, 0.14, 0.30, 0.30);
+      playTone(1568.0, 0.42, 0.35, 0.45);
+    }
+
+    function triggerVibration(pattern) {
+      if (navigator.vibrate) {
+        try { navigator.vibrate(pattern); } catch (e) {}
+      }
+    }
+
+    // ---------- FLOATING PHASE BANNER ----------
+    let bannerTimer = null;
+    function showPhaseBanner(kicker, title, sub, icon = '🔔', autoHideMs = 8000) {
+      clearTimeout(bannerTimer);
+      document.getElementById('phaseBannerIco').textContent = icon;
+      document.getElementById('phaseBannerKicker').textContent = kicker;
+      document.getElementById('phaseBannerTitle').textContent = title;
+      document.getElementById('phaseBannerSub').textContent = sub;
+      const el = document.getElementById('phaseBanner');
+      el.classList.add('show');
+      if (autoHideMs > 0) {
+        bannerTimer = setTimeout(() => el.classList.remove('show'), autoHideMs);
+      }
+    }
+    document.getElementById('phaseBannerDismiss').addEventListener('click', () => {
+      clearTimeout(bannerTimer);
+      document.getElementById('phaseBanner').classList.remove('show');
+    });
+
+    // ---------- THEME & FULLSCREEN ----------
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('themeBtn').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+      document.getElementById('themeColorMeta').setAttribute('content', state.theme === 'dark' ? '#000000' : '#f3f6f4');
+    }
+    applyTheme();
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState(); applyTheme();
+    });
+    document.getElementById('fsBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+
+    // ---------- NAVIGATION ----------
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
+      });
+    });
+
+    // ---------- DRILLS LIST ----------
+    let currentDrillCat = 'All';
+    function renderDrills() {
+      const grid = document.getElementById('drillsGrid');
+      const list = currentDrillCat === 'All' ? DRILLS : DRILLS.filter(d => d.cat === currentDrillCat);
+      grid.innerHTML = list.map(d => {
+        const pb = state.pbs[d.id];
+        let pbTxt = 'No PB';
+        if (pb !== undefined) {
+          if (d.par) {
+            const diff = pb - d.par;
+            pbTxt = `PB: ${pb} (${diff === 0 ? 'E' : (diff > 0 ? '+' + diff : diff)})`;
+          } else {
+            pbTxt = `PB: ${pb} ${d.unit}`;
+          }
+        }
+        return `
+          <div class="drill-card" onclick="startDrill('${d.id}')">
+            <div>
+              <div class="drill-meta">
+                <span class="badge">${d.cat}</span>
+                <span class="badge ${pb !== undefined ? 'accent' : ''}">${pbTxt}</span>
+              </div>
+              <div class="drill-name">${d.name}</div>
+              <div class="muted">${d.desc}</div>
+            </div>
+            <div class="space-between" style="margin-top:6px;">
+              <span class="muted" style="font-size:0.78rem;">${d.reps} ${d.type === 'streak' ? 'in a row' : 'reps'}</span>
+              <span class="btn primary sm">Start →</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    document.querySelectorAll('#drillFilters .pill').forEach(p => {
+      p.addEventListener('click', () => {
+        currentDrillCat = p.dataset.cat;
+        document.querySelectorAll('#drillFilters .pill').forEach(x => x.classList.toggle('active', x === p));
+        renderDrills();
+      });
+    });
+
+    // ---------- ACTIVE DRILL RUNNER ----------
+    let activeRun = null;
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    window.startDrill = function(drillId) {
+      const d = DRILLS.find(x => x.id === drillId);
+      if (!d) return;
+
+      activeRun = {
+        drill: d,
+        step: 0,
+        history: [],
+        score: 0,
+        streak: 0,
+        bestStreak: 0,
+        attempts: 0,
+        threePutts: 0,
+        clubMode: 'DRIVER',
+        sequence: [],
+        wHeight: false,
+        wCurve: false
+      };
+
+      if (d.type === 'club-ladder') {
+        const clubs = ['9-Iron', '7-Iron', '5-Iron'];
+        let last = '';
+        for (let i = 0; i < d.reps; i++) {
+          const choices = clubs.filter(c => c !== last);
+          const pick = choices[Math.floor(Math.random() * choices.length)];
+          activeRun.sequence.push(pick);
+          last = pick;
+        }
+      } else if (d.type === 'nine-window') {
+        const heights = ['High', 'Mid', 'Low'];
+        const curves = ['Draw', 'Straight', 'Fade'];
+        const combos = [];
+        heights.forEach(h => curves.forEach(c => combos.push(`${h} ${c}`)));
+        activeRun.sequence = shuffle(combos);
+      } else if (d.type === 'wedge-random') {
+        for (let i = 0; i < d.reps; i++) {
+          activeRun.sequence.push(40 + Math.floor(Math.random() * 61));
+        }
+      } else if (d.type === 'lag-box') {
+        for (let i = 0; i < d.reps; i++) {
+          const ft = 20 + Math.floor(Math.random() * 26);
+          const paces = Math.round(ft / 3);
+          activeRun.sequence.push(`${ft} ft (~${paces} paces)`);
+        }
+      } else if (d.type === 'putting-18') {
+        for (let i = 0; i < d.reps; i++) {
+          const ft = 4 + Math.floor(Math.random() * 36);
+          activeRun.sequence.push(`Hole ${i + 1}: ${ft} ft`);
+        }
+      }
+
+      document.getElementById('drillRunner').classList.add('open');
+      renderRunner();
+    };
+
+    function renderRunner() {
+      const r = activeRun;
+      const d = r.drill;
+      document.getElementById('runnerCat').textContent = d.cat;
+      document.getElementById('runnerTitle').textContent = d.name;
+
+      const pb = state.pbs[d.id];
+      document.getElementById('runnerPbVal').textContent = pb !== undefined ? pb : '—';
+
+      let pct = 0;
+      if (d.type === 'streak') {
+        pct = Math.min(100, (r.streak / d.reps) * 100);
+        document.getElementById('runnerRepVal').textContent = `${r.streak} / ${d.reps}`;
+        document.getElementById('runnerScoreVal').textContent = r.attempts;
+        document.getElementById('runnerScoreLbl').textContent = 'Attempts';
+      } else {
+        pct = Math.min(100, (r.step / d.reps) * 100);
+        document.getElementById('runnerRepVal').textContent = `${Math.min(r.step + 1, d.reps)} / ${d.reps}`;
+        if (d.par) {
+          const parSoFar = r.step * 2;
+          const diff = r.score - parSoFar;
+          const diffStr = diff === 0 ? 'E' : (diff > 0 ? `+${diff}` : `${diff}`);
+          document.getElementById('runnerScoreVal').textContent = `${r.score} (${diffStr})`;
+          document.getElementById('runnerScoreLbl').textContent = 'Vs Par';
+        } else {
+          document.getElementById('runnerScoreVal').textContent = r.score;
+          document.getElementById('runnerScoreLbl').textContent = 'Score';
+        }
+      }
+      document.getElementById('runnerProgress').style.width = pct + '%';
+
+      const subEl = document.getElementById('runnerSubPrompt');
+      const mainEl = document.getElementById('runnerMainPrompt');
+      const extraEl = document.getElementById('runnerExtraVisual');
+      const padEl = document.getElementById('runnerActionPad');
+      extraEl.innerHTML = '';
+
+      if (d.type === 'points' || d.type === 'scorecard') {
+        subEl.textContent = d.type === 'scorecard' ? `Station ${r.step + 1} of ${d.reps} (Par 2)` : `Shot ${r.step + 1} of ${d.reps}`;
+        mainEl.textContent = d.type === 'scorecard' ? `Station #${r.step + 1}` : `Ball #${r.step + 1}`;
+        padEl.style.gridTemplateColumns = d.buttons.length === 4 ? '1fr 1fr' : '1fr';
+        padEl.innerHTML = d.buttons.map((b, i) => `<button class="action-btn ${b.cls}" onclick="recordPointAction(${i})">${b.label}</button>`).join('');
+      }
+      else if (d.type === 'driver-recovery') {
+        subEl.textContent = `Current Streak: ${r.streak} (3 in a row = +2 bonus)`;
+        mainEl.textContent = r.clubMode === 'DRIVER' ? 'DRIVER' : 'RECOVERY (3i / 3W)';
+        padEl.style.gridTemplateColumns = '1fr 1fr';
+        padEl.innerHTML = `
+          <button class="action-btn good" onclick="recordDriverRec(true)">Fairway Hit</button>
+          <button class="action-btn bad" onclick="recordDriverRec(false)">Missed</button>
+        `;
+      }
+      else if (d.type === 'club-ladder') {
+        subEl.textContent = `Shot ${r.step + 1} of ${d.reps} — Switch Clubs`;
+        mainEl.textContent = r.sequence[r.step];
+        padEl.style.gridTemplateColumns = '1fr 1fr';
+        padEl.innerHTML = `
+          <button class="action-btn good" style="grid-column:1/-1;" onclick="recordLadder('Hit')">On Target (+1)</button>
+          <button class="action-btn" onclick="recordLadder('Left')">Miss Left</button>
+          <button class="action-btn" onclick="recordLadder('Right')">Miss Right</button>
+          <button class="action-btn" onclick="recordLadder('Short')">Miss Short</button>
+          <button class="action-btn" onclick="recordLadder('Long')">Miss Long</button>
+        `;
+      }
+      else if (d.type === 'nine-window') {
+        const target = r.sequence[r.step];
+        subEl.textContent = `Window ${r.step + 1} of 9 — Hit with 7i or 8i`;
+        mainEl.textContent = target;
+        const allCells = ['High Draw','High Straight','High Fade','Mid Draw','Mid Straight','Mid Fade','Low Draw','Low Straight','Low Fade'];
+        const doneSet = new Set(r.sequence.slice(0, r.step));
+        extraEl.innerHTML = `<div class="nine-grid">${allCells.map(c => `<div class="nine-cell ${c===target?'target':(doneSet.has(c)?'done':'')}">${c}</div>`).join('')}</div>`;
+        padEl.style.gridTemplateColumns = '1fr 1fr';
+        padEl.innerHTML = `
+          <button class="action-btn ${r.wHeight ? 'good' : ''}" onclick="toggleNine('h')">Height ${r.wHeight ? '✓' : ''}</button>
+          <button class="action-btn ${r.wCurve ? 'good' : ''}" onclick="toggleNine('c')">Curve ${r.wCurve ? '✓' : ''}</button>
+          <button class="action-btn primary" style="grid-column:1/-1; background:var(--accent); color:#fff;" onclick="submitNine()">Next Window →</button>
+        `;
+      }
+      else if (d.type === 'wedge-random') {
+        subEl.textContent = `Target Distance (${r.step + 1}/${d.reps})`;
+        mainEl.textContent = `${r.sequence[r.step]} yds`;
+        padEl.style.gridTemplateColumns = '1fr';
+        padEl.innerHTML = `
+          <button class="action-btn good" onclick="recordCustomPts(3)">Inside 5 yds (+3 Birdie)</button>
+          <button class="action-btn mid" onclick="recordCustomPts(1)">5 – 10 yds (+1 Par)</button>
+          <button class="action-btn bad" onclick="recordCustomPts(0)">Outside 10 yds (0 Bogey)</button>
+        `;
+      }
+      else if (d.type === 'streak') {
+        subEl.textContent = `Best Streak: ${r.bestStreak} • Make 12 in a row to clear`;
+        mainEl.textContent = `${r.streak} / 12`;
+        padEl.style.gridTemplateColumns = '1fr';
+        padEl.innerHTML = `
+          <button class="action-btn good" style="padding:26px;" onclick="recordStreak(true)">MADE ✓</button>
+          <button class="action-btn bad" onclick="recordStreak(false)">MISSED (Reset to 0)</button>
+        `;
+      }
+      else if (d.type === 'lag-box') {
+        subEl.textContent = `Putt ${r.step + 1} of ${d.reps} — 3-ft Circle`;
+        mainEl.textContent = r.sequence[r.step];
+        padEl.style.gridTemplateColumns = '1fr 1fr';
+        padEl.innerHTML = `
+          <button class="action-btn good" onclick="recordCustomPts(3)">Holed (+3)</button>
+          <button class="action-btn good" onclick="recordCustomPts(2)">In 3ft Past (+2)</button>
+          <button class="action-btn mid" onclick="recordCustomPts(1)">In 3ft Short (+1)</button>
+          <button class="action-btn bad" onclick="recordCustomPts(-1)">Outside 3ft (-1)</button>
+        `;
+      }
+      else if (d.type === 'putting-18') {
+        subEl.textContent = `Par 36 • 3-Putts so far: ${r.threePutts}`;
+        mainEl.textContent = r.sequence[r.step];
+        padEl.style.gridTemplateColumns = 'repeat(3, 1fr)';
+        padEl.innerHTML = `
+          <button class="action-btn good" onclick="recordPutt18(1)">1 Putt</button>
+          <button class="action-btn mid" onclick="recordPutt18(2)">2 Putts</button>
+          <button class="action-btn bad" onclick="recordPutt18(3)">3+ Putts</button>
+        `;
+      }
+    }
+
+    function pushHistory() {
+      const r = activeRun;
+      r.history.push({
+        step: r.step, score: r.score, streak: r.streak, bestStreak: r.bestStreak,
+        attempts: r.attempts, threePutts: r.threePutts, clubMode: r.clubMode
+      });
+    }
+
+    window.recordPointAction = function(idx) {
+      pushHistory();
+      activeRun.score += activeRun.drill.buttons[idx].pts;
+      activeRun.step++;
+      checkFinish();
+    };
+    window.recordCustomPts = function(pts) {
+      pushHistory();
+      activeRun.score += pts;
+      activeRun.step++;
+      checkFinish();
+    };
+    window.recordDriverRec = function(hit) {
+      pushHistory();
+      if (hit) {
+        activeRun.score += 1;
+        activeRun.streak += 1;
+        if (activeRun.streak === 3) { activeRun.score += 2; activeRun.streak = 0; }
+        activeRun.clubMode = 'DRIVER';
+      } else {
+        activeRun.streak = 0;
+        activeRun.clubMode = 'RECOVERY';
+      }
+      activeRun.step++;
+      checkFinish();
+    };
+    window.recordLadder = function(res) {
+      pushHistory();
+      if (res === 'Hit') activeRun.score += 1;
+      activeRun.step++;
+      checkFinish();
+    };
+    window.toggleNine = function(which) {
+      if (which === 'h') activeRun.wHeight = !activeRun.wHeight;
+      if (which === 'c') activeRun.wCurve = !activeRun.wCurve;
+      renderRunner();
+    };
+    window.submitNine = function() {
+      pushHistory();
+      activeRun.score += (activeRun.wHeight ? 1 : 0) + (activeRun.wCurve ? 1 : 0);
+      activeRun.wHeight = false; activeRun.wCurve = false;
+      activeRun.step++;
+      checkFinish();
+    };
+    window.recordStreak = function(made) {
+      pushHistory();
+      activeRun.attempts += 1;
+      if (made) {
+        activeRun.streak += 1;
+        if (activeRun.streak > activeRun.bestStreak) activeRun.bestStreak = activeRun.streak;
+        if (activeRun.streak >= activeRun.drill.reps) {
+          finishDrill(activeRun.attempts);
+          return;
+        }
+      } else {
+        activeRun.streak = 0;
+      }
+      renderRunner();
+    };
+    window.recordPutt18 = function(strokes) {
+      pushHistory();
+      activeRun.score += strokes;
+      if (strokes >= 3) activeRun.threePutts += 1;
+      activeRun.step++;
+      checkFinish();
+    };
+
+    function checkFinish() {
+      if (activeRun.step >= activeRun.drill.reps) {
+        finishDrill(activeRun.score);
+      } else {
+        renderRunner();
+      }
+    }
+
+    function finishDrill(finalScore) {
+      const d = activeRun.drill;
+      const prevPb = state.pbs[d.id];
+      const isNewPb = prevPb === undefined || (d.lowerIsBetter ? finalScore < prevPb : finalScore > prevPb);
+      if (isNewPb) {
+        state.pbs[d.id] = finalScore;
+        saveState();
+        renderDrills();
+      }
+
+      document.getElementById('sumTitle').textContent = d.name;
+      let sub = isNewPb ? '🏆 New Personal Best!' : 'Session logged.';
+      if (d.type === 'putting-18' && activeRun.threePutts === 0) sub += ' ✨ Clean Card (Zero 3-Putts)!';
+      document.getElementById('sumSubtitle').textContent = sub;
+
+      let bigTxt = `${finalScore} ${d.unit}`;
+      if (d.par) {
+        const diff = finalScore - d.par;
+        bigTxt = `${finalScore} (${diff === 0 ? 'E' : (diff > 0 ? '+' + diff : diff)})`;
+      }
+      document.getElementById('sumBigScore').textContent = bigTxt;
+      const passed = d.lowerIsBetter ? finalScore <= d.pass : finalScore >= d.pass;
+      document.getElementById('sumResultBadge').textContent = passed ? 'TARGET PASSED ✓' : 'KEEP GRINDING';
+      document.getElementById('summaryModal').classList.add('open');
+    }
+
+    document.getElementById('runnerUndoBtn').addEventListener('click', () => {
+      if (!activeRun || !activeRun.history.length) return;
+      const prev = activeRun.history.pop();
+      Object.assign(activeRun, prev);
+      renderRunner();
+    });
+    document.getElementById('runnerCloseBtn').addEventListener('click', () => {
+      document.getElementById('drillRunner').classList.remove('open');
+    });
+    document.getElementById('sumRetryBtn').addEventListener('click', () => {
+      document.getElementById('summaryModal').classList.remove('open');
+      startDrill(activeRun.drill.id);
+    });
+    document.getElementById('sumDoneBtn').addEventListener('click', () => {
+      document.getElementById('summaryModal').classList.remove('open');
+      document.getElementById('drillRunner').classList.remove('open');
+    });
+
+    // ---------- DUAL-MODE TEMPO METRONOME (3:1 FULL SWING & 2:1 SHORT GAME/PUTTING) ----------
+    const TEMPO_MODES = {
+      '3:1': {
+        ratio: 3,
+        hint: 'Driver through full wedges: Start → Top → Impact.',
+        labels: ['1. START', '2. TOP', '3. IMPACT'],
+        pauseMs: 1800,
+        defaultBack: 24,
+        presets: [
+          { back: 21, down: 7, label: '21/7 Fast' },
+          { back: 24, down: 8, label: '24/8 Tour' },
+          { back: 27, down: 9, label: '27/9 Smooth' },
+          { back: 30, down: 10, label: '30/10 Tempo' }
+        ]
+      },
+      '2:1': {
+        ratio: 2,
+        hint: 'Putting, chipping & short pitches: Back → Turn → Strike.',
+        labels: ['1. BACK', '2. TURN', '3. STRIKE'],
+        pauseMs: 1400,
+        defaultBack: 16,
+        presets: [
+          { back: 14, down: 7, label: '14/7 Quick' },
+          { back: 16, down: 8, label: '16/8 Tour' },
+          { back: 18, down: 9, label: '18/9 Smooth' },
+          { back: 20, down: 10, label: '20/10 Lag' }
+        ]
+      }
+    };
+
+    let tempoRunning = false;
+    let tempoTimeouts = [];
+    let tempoMode = '3:1';
+    let tempoBackFrames = 24;
+
+    function clearTempoTimers() {
+      tempoTimeouts.forEach(t => clearTimeout(t));
+      tempoTimeouts = [];
+    }
+
+    function flashBeat(id) {
+      ['beat1', 'beat2', 'beat3'].forEach(x => document.getElementById(x).classList.remove('lit'));
+      if (id) document.getElementById(id).classList.add('lit');
+    }
+
+    function renderTempoUI() {
+      const cfg = TEMPO_MODES[tempoMode];
+      const down = Math.round(tempoBackFrames / cfg.ratio);
+      document.getElementById('tempoRatioBadge').textContent = `${tempoMode} • ${tempoBackFrames}/${down}`;
+      document.getElementById('tempoModeHint').textContent = cfg.hint;
+      document.getElementById('beat1').textContent = cfg.labels[0];
+      document.getElementById('beat2').textContent = cfg.labels[1];
+      document.getElementById('beat3').textContent = cfg.labels[2];
+
+      document.querySelectorAll('#tempoModeToggle .seg-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === tempoMode);
+      });
+
+      const presetsEl = document.getElementById('tempoPresets');
+      presetsEl.innerHTML = cfg.presets.map(p => `
+        <button class="pill ${p.back === tempoBackFrames ? 'active' : ''}" data-back="${p.back}">${p.label}</button>
+      `).join('');
+
+      presetsEl.querySelectorAll('.pill').forEach(p => {
+        p.addEventListener('click', () => {
+          tempoBackFrames = parseInt(p.dataset.back, 10);
+          renderTempoUI();
+        });
+      });
+    }
+
+    function runTempoRep(loop) {
+      clearTempoTimers();
+      const cfg = TEMPO_MODES[tempoMode];
+      const backMs = (tempoBackFrames / 30) * 1000;
+      const downMs = ((tempoBackFrames / cfg.ratio) / 30) * 1000;
+
+      const f1 = tempoMode === '3:1' ? 520 : 480;
+      const f2 = tempoMode === '3:1' ? 680 : 620;
+      const f3 = tempoMode === '3:1' ? 980 : 880;
+
+      playTone(f1); flashBeat('beat1');
+      tempoTimeouts.push(setTimeout(() => {
+        if (!tempoRunning && loop) return;
+        playTone(f2); flashBeat('beat2');
+      }, backMs));
+      tempoTimeouts.push(setTimeout(() => {
+        if (!tempoRunning && loop) return;
+        playTone(f3, 0.10); flashBeat('beat3');
+      }, backMs + downMs));
+      tempoTimeouts.push(setTimeout(() => flashBeat(null), backMs + downMs + 220));
+
+      if (loop && tempoRunning) {
+        tempoTimeouts.push(setTimeout(() => {
+          if (tempoRunning) runTempoRep(true);
+        }, backMs + downMs + cfg.pauseMs));
+      }
+    }
+
+    document.querySelectorAll('#tempoModeToggle .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const newMode = btn.dataset.mode;
+        if (newMode === tempoMode) return;
+        tempoMode = newMode;
+        tempoBackFrames = TEMPO_MODES[tempoMode].defaultBack;
+        renderTempoUI();
+        if (tempoRunning) runTempoRep(true);
+      });
+    });
+
+    document.getElementById('tempoToggleBtn').addEventListener('click', () => {
+      ensureAudioCtx();
+      tempoRunning = !tempoRunning;
+      const btn = document.getElementById('tempoToggleBtn');
+      if (tempoRunning) {
+        btn.textContent = 'Stop Metronome';
+        btn.classList.remove('primary'); btn.classList.add('danger');
+        runTempoRep(true);
+      } else {
+        clearTempoTimers();
+        flashBeat(null);
+        btn.textContent = 'Start Metronome';
+        btn.classList.add('primary'); btn.classList.remove('danger');
+      }
+    });
+    document.getElementById('tempoOnceBtn').addEventListener('click', () => {
+      ensureAudioCtx();
+      runTempoRep(false);
+    });
+
+    // ---------- STRUCTURED SESSION & TPS v10.4 PLAYBOOK (WITH PHASE ALERTS & PER-BLOCK TIMERS) ----------
+    let sessionMins = 45;
+    let sessionRemaining = 45 * 60;
+    let sessionInterval = null;
+    let tpsFocus = 'Full Bag';
+    let lastPhaseIdx = 0;
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.round(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function getPhaseInfo() {
+      const total = sessionMins * 60;
+      const p1Dur = Math.round(total * 0.2);
+      const p2Dur = Math.round(total * 0.4);
+      const p3Dur = total - p1Dur - p2Dur;
+      const elapsed = total - sessionRemaining;
+
+      let activeIdx = 0;
+      let blockRem = p1Dur - elapsed;
+
+      if (elapsed >= p1Dur && elapsed < p1Dur + p2Dur) {
+        activeIdx = 1;
+        blockRem = (p1Dur + p2Dur) - elapsed;
+      } else if (elapsed >= p1Dur + p2Dur) {
+        activeIdx = 2;
+        blockRem = total - elapsed;
+      }
+
+      return {
+        total,
+        durations: [p1Dur, p2Dur, p3Dur],
+        activeIdx,
+        blockRem: Math.max(0, blockRem),
+        finished: sessionRemaining <= 0
+      };
+    }
+
+    function updateAlertToggleUI() {
+      const btn = document.getElementById('sessionAlertToggle');
+      btn.textContent = state.sessionAlerts ? '🔔 Alerts On' : '🔕 Muted';
+      btn.style.opacity = state.sessionAlerts ? '1' : '0.65';
+    }
+    updateAlertToggleUI();
+
+    document.getElementById('sessionAlertToggle').addEventListener('click', () => {
+      state.sessionAlerts = !state.sessionAlerts;
+      saveState();
+      updateAlertToggleUI();
+      if (state.sessionAlerts) {
+        ensureAudioCtx();
+        playTone(1046.5, 0.1, 0.2);
+      }
+    });
+
+    document.getElementById('testChimeBtn').addEventListener('click', () => {
+      ensureAudioCtx();
+      playPhaseSwitchChime();
+      triggerVibration([180, 90, 180]);
+      const phases = TPS_PLAYBOOK[tpsFocus];
+      const info = getPhaseInfo();
+      const nextIdx = Math.min(2, info.activeIdx + 1);
+      showPhaseBanner(
+        'ALERT PREVIEW',
+        `Next: ${phases[nextIdx].phase}`,
+        `TPS Mode: ${phases[nextIdx].mode}`,
+        '🔔',
+        4500
+      );
+    });
+
+    function renderTpsPlaybook() {
+      const info = getPhaseInfo();
+      const phases = TPS_PLAYBOOK[tpsFocus];
+
+      // Update main block countdown pill under the timer
+      const blockDisp = document.getElementById('blockCountdownDisplay');
+      if (info.finished) {
+        blockDisp.innerHTML = `<span class="badge accent">✓ All 3 Blocks Complete</span>`;
+      } else {
+        blockDisp.innerHTML = `
+          <span class="badge accent">Block ${info.activeIdx + 1} of 3</span>
+          <span>${formatTime(info.blockRem)} left in current block</span>
+        `;
+      }
+
+      document.getElementById('tpsPhasesContainer').innerHTML = phases.map((ph, idx) => {
+        const isActive = !info.finished && idx === info.activeIdx;
+        const isDone = info.finished || idx < info.activeIdx;
+        const blockDurStr = `${Math.round(info.durations[idx] / 60)} min`;
+        let statusBadge = `<span class="badge">${blockDurStr}</span>`;
+        if (isActive) {
+          statusBadge = `<span class="badge accent">⏱ ${formatTime(info.blockRem)} left</span>`;
+        } else if (isDone) {
+          statusBadge = `<span class="badge">✓ Done</span>`;
+        }
+
+        const drillBtns = ph.drills.map(did => {
+          const d = DRILLS.find(x => x.id === did);
+          return d ? `<button class="btn primary sm" onclick="startDrill('${d.id}')">▶ ${d.name}</button>` : '';
+        }).join('');
+
+        return `
+          <div class="phase-card ${isActive ? 'active-phase' : ''} ${isDone ? 'done-phase' : ''}">
+            <div class="phase-head">
+              <span>${ph.phase}</span>
+              ${statusBadge}
+            </div>
+            <div class="phase-subhead">
+              <span class="badge info">${ph.mode}</span>
+              <span class="muted" style="font-size:0.74rem;">${blockDurStr} block</span>
+            </div>
+            <p class="muted" style="margin:6px 0 0;">${ph.tip}</p>
+            <div class="tps-tiles">${ph.tiles.map(t => `<span class="badge">${t}</span>`).join('')}</div>
+            ${drillBtns ? `<div class="row" style="margin-top:10px; flex-wrap:wrap;">${drillBtns}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.querySelectorAll('#sessionDurPills .pill').forEach(p => {
+      p.addEventListener('click', () => {
+        clearInterval(sessionInterval); sessionInterval = null;
+        document.getElementById('timerStartBtn').textContent = 'Start Session';
+        sessionMins = parseInt(p.dataset.min, 10);
+        sessionRemaining = sessionMins * 60;
+        lastPhaseIdx = 0;
+        document.getElementById('sessionTimerDisplay').textContent = formatTime(sessionRemaining);
+        document.querySelectorAll('#sessionDurPills .pill').forEach(x => x.classList.toggle('active', x === p));
+        renderTpsPlaybook();
+      });
+    });
+
+    document.querySelectorAll('#tpsFocusPills .pill').forEach(p => {
+      p.addEventListener('click', () => {
+        tpsFocus = p.dataset.focus;
+        document.querySelectorAll('#tpsFocusPills .pill').forEach(x => x.classList.toggle('active', x === p));
+        renderTpsPlaybook();
+      });
+    });
+
+    document.getElementById('timerStartBtn').addEventListener('click', () => {
+      // Unlock Web Audio on user gesture so phase chimes reliably play later
+      ensureAudioCtx();
+      const btn = document.getElementById('timerStartBtn');
+      if (sessionInterval) {
+        clearInterval(sessionInterval); sessionInterval = null;
+        btn.textContent = 'Resume Session';
+      } else {
+        if (sessionRemaining <= 0) {
+          sessionRemaining = sessionMins * 60;
+          lastPhaseIdx = 0;
+        }
+        btn.textContent = 'Pause Session';
+        sessionInterval = setInterval(() => {
+          if (sessionRemaining > 0) {
+            sessionRemaining--;
+            document.getElementById('sessionTimerDisplay').textContent = formatTime(sessionRemaining);
+
+            const info = getPhaseInfo();
+            // Detect transition into Phase 2 or Phase 3
+            if (!info.finished && info.activeIdx > lastPhaseIdx) {
+              lastPhaseIdx = info.activeIdx;
+              const ph = TPS_PLAYBOOK[tpsFocus][info.activeIdx];
+              showPhaseBanner(
+                `SWITCH TO BLOCK ${info.activeIdx + 1} OF 3`,
+                ph.phase,
+                `TPS Mode: ${ph.mode} • ${Math.round(info.durations[info.activeIdx] / 60)} min`,
+                '🔔',
+                9000
+              );
+              if (state.sessionAlerts) {
+                playPhaseSwitchChime();
+                triggerVibration([220, 100, 220, 100, 300]);
+              }
+            }
+
+            if (sessionRemaining === 0) {
+              clearInterval(sessionInterval); sessionInterval = null;
+              btn.textContent = 'Session Complete!';
+              showPhaseBanner(
+                'SESSION COMPLETE',
+                `${sessionMins}-Min ${tpsFocus} Session Finished!`,
+                'Great work — log your best feel in Swing Log.',
+                '🏆',
+                10000
+              );
+              if (state.sessionAlerts) {
+                playSessionCompleteChime();
+                triggerVibration([250, 100, 250, 100, 450]);
+              }
+            }
+
+            renderTpsPlaybook();
+          }
+        }, 1000);
+      }
+    });
+
+    document.getElementById('timerResetBtn').addEventListener('click', () => {
+      clearInterval(sessionInterval); sessionInterval = null;
+      sessionRemaining = sessionMins * 60;
+      lastPhaseIdx = 0;
+      document.getElementById('sessionTimerDisplay').textContent = formatTime(sessionRemaining);
+      document.getElementById('timerStartBtn').textContent = 'Start Session';
+      renderTpsPlaybook();
+    });
+
+    // ---------- SWING LOG ----------
+    let logFilter = 'All';
+    function renderLogs() {
+      const pinned = state.logs.find(l => l.id === state.pinnedLogId);
+      document.getElementById('pinnedKeyText').textContent = pinned ? pinned.text : 'No swing key pinned yet. Pin your best feel below!';
+      document.getElementById('pinnedKeyCat').textContent = pinned ? `${pinned.cat} • ${pinned.date}` : '';
+
+      const list = logFilter === 'All' ? state.logs : state.logs.filter(l => l.cat === logFilter);
+      const feed = document.getElementById('logFeed');
+      if (!list.length) {
+        feed.innerHTML = `<div class="muted" style="text-align:center; padding:20px;">No notes logged yet.</div>`;
+        return;
+      }
+      feed.innerHTML = list.map(l => `
+        <div class="log-item">
+          <div class="space-between" style="margin-bottom:6px;">
+            <span class="badge">${l.cat}</span>
+            <span class="muted" style="font-size:0.75rem;">${l.date}</span>
+          </div>
+          <div style="margin-bottom:10px; white-space:pre-wrap;">${l.text.replace(/</g,'&lt;')}</div>
+          <div class="row">
+            <button class="btn sm ${l.id === state.pinnedLogId ? 'primary' : ''}" onclick="pinLog('${l.id}')">${l.id === state.pinnedLogId ? '📌 Pinned' : 'Pin Key'}</button>
+            <button class="btn sm danger" onclick="deleteLog('${l.id}')">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addLog(pin) {
+      const txt = document.getElementById('logTextInput').value.trim();
+      if (!txt) return;
+      const item = {
+        id: String(Date.now()),
+        cat: document.getElementById('logCatInput').value,
+        text: txt,
+        date: new Date().toLocaleDateString()
+      };
+      state.logs.unshift(item);
+      if (pin) state.pinnedLogId = item.id;
+      document.getElementById('logTextInput').value = '';
+      saveState(); renderLogs();
+    }
+    document.getElementById('addLogBtn').addEventListener('click', () => addLog(false));
+    document.getElementById('addPinLogBtn').addEventListener('click', () => addLog(true));
+    window.pinLog = function(id) { state.pinnedLogId = id; saveState(); renderLogs(); };
+    window.deleteLog = function(id) {
+      state.logs = state.logs.filter(l => l.id !== id);
+      if (state.pinnedLogId === id) state.pinnedLogId = null;
+      saveState(); renderLogs();
+    };
+    document.querySelectorAll('#logFilters .pill').forEach(p => {
+      p.addEventListener('click', () => {
+        logFilter = p.dataset.cat;
+        document.querySelectorAll('#logFilters .pill').forEach(x => x.classList.toggle('active', x === p));
+        renderLogs();
+      });
+    });
+
+    // ---------- MY BAG ----------
+    let editingClubIdx = null;
+    function renderBag() {
+      const maxCarry = Math.max(...state.bag.map(c => c.carry || 0), 280);
+      document.getElementById('bagList').innerHTML = state.bag.map((c, idx) => {
+        const next = state.bag[idx + 1];
+        const gap = (c.carry > 0 && next && next.carry > 0) ? (c.carry - next.carry) : null;
+        const pct = c.carry ? Math.round((c.carry / maxCarry) * 100) : 0;
+        return `
+          <div class="club-row" style="cursor:pointer;" onclick="openClubEdit(${idx})">
+            <div style="font-weight:800;">${c.name}</div>
+            <div>
+              <div style="font-size:0.78rem; color:var(--muted);">${c.spec} ${c.miss ? '• ' + c.miss : ''}</div>
+              ${c.carry ? `<div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>` : ''}
+            </div>
+            <div style="text-align:right; font-weight:800;">${c.carry || '—'}</div>
+            <div style="text-align:right; font-size:0.8rem; color:${gap && gap > 18 ? 'var(--warn)' : 'var(--muted)'};">${gap !== null ? `-${gap}` : '—'}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.openClubEdit = function(idx) {
+      editingClubIdx = idx;
+      const c = state.bag[idx];
+      document.getElementById('clubModalTitle').textContent = `Edit ${c.name}`;
+      document.getElementById('editClubSpec').value = c.spec;
+      document.getElementById('editClubCarry').value = c.carry;
+      document.getElementById('editClubTotal').value = c.total;
+      document.getElementById('editClubMiss').value = c.miss || '';
+      document.getElementById('clubModal').classList.add('open');
+    };
+    document.getElementById('saveClubBtn').addEventListener('click', () => {
+      if (editingClubIdx === null) return;
+      const c = state.bag[editingClubIdx];
+      c.spec = document.getElementById('editClubSpec').value.trim();
+      c.carry = parseInt(document.getElementById('editClubCarry').value, 10) || 0;
+      c.total = parseInt(document.getElementById('editClubTotal').value, 10) || 0;
+      c.miss = document.getElementById('editClubMiss').value.trim();
+      saveState(); renderBag();
+      document.getElementById('clubModal').classList.remove('open');
+    });
+    document.getElementById('cancelClubBtn').addEventListener('click', () => {
+      document.getElementById('clubModal').classList.remove('open');
+    });
+
+    // ---------- BACKUP / RESTORE ----------
+    document.getElementById('backupBtn').addEventListener('click', () => {
+      document.getElementById('backupText').value = JSON.stringify(state, null, 2);
+      document.getElementById('backupModal').classList.add('open');
+    });
+    document.getElementById('exportDataBtn').addEventListener('click', () => {
+      const txt = JSON.stringify(state, null, 2);
+      document.getElementById('backupText').value = txt;
+      navigator.clipboard?.writeText(txt).catch(() => {});
+    });
+    document.getElementById('importDataBtn').addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(document.getElementById('backupText').value);
+        if (parsed && typeof parsed === 'object') {
+          state = parsed;
+          if (state.sessionAlerts === undefined) state.sessionAlerts = true;
+          saveState(); applyTheme(); updateAlertToggleUI(); renderDrills(); renderLogs(); renderBag();
+          document.getElementById('backupModal').classList.remove('open');
+        }
+      } catch (e) { alert('Invalid JSON backup.'); }
+    });
+    document.getElementById('closeBackupBtn').addEventListener('click', () => {
+      document.getElementById('backupModal').classList.remove('open');
+    });
+
+    // Initial Render
+    renderTempoUI();
+    renderDrills();
+    renderTpsPlaybook();
+    renderLogs();
+    renderBag();
+  </script>
+</body>
+</html>
