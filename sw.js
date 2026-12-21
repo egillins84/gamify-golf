@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gamify-golf-v5';
+const CACHE_NAME = 'gamify-golf-v6';
 const ASSETS = [
   './',
   './index.html',

@@ -649,11 +649,13 @@
     <!-- TAB 4: MY BAG -->
     <section id="tab-bag" class="tab-pane">
       <div class="card">
-        <div class="card-title">
-          <span>My Bag & Gapping (14 Clubs)</span>
-          <span class="badge accent">Sea Level / Carry</span>
+        <div class="card-title" style="flex-wrap:wrap;">
+          <span id="bagTitleCount">My Bag & Gapping (14 Clubs)</span>
+          <div class="row" style="gap:6px;">
+            <button class="btn primary sm" id="addClubBtn">+ Add Club</button>
+          </div>
         </div>
-        <p class="muted" style="margin:0 0 12px;">Tap any club to update carry, total, or typical miss.</p>
+        <p class="muted" style="margin:0 0 12px;">Tap any club to edit or remove it. Clubs auto-sort by carry distance to keep your gapping accurate.</p>
         <div class="club-row" style="font-size:0.72rem; color:var(--muted); font-weight:700; text-transform:uppercase; padding-top:0;">
           <div>Club</div>
           <div>Carry Bar & Spec</div>
@@ -726,16 +728,18 @@
   <div class="modal-bg" id="clubModal">
     <div class="modal-box">
       <h3 style="margin:0 0 12px;" id="clubModalTitle">Edit Club</h3>
+      <label class="muted">Club Name</label>
+      <input class="input" id="editClubName" placeholder="e.g., 5-Wood, 4-Hybrid, 60° LW" />
       <label class="muted">Model / Spec</label>
-      <input class="input" id="editClubSpec" />
+      <input class="input" id="editClubSpec" placeholder="e.g., Ping G430 • Stiff" />
       <div class="row">
         <div style="flex:1;">
           <label class="muted">Carry (yds)</label>
-          <input class="input" type="number" id="editClubCarry" />
+          <input class="input" type="number" id="editClubCarry" placeholder="0 for Putter" />
         </div>
         <div style="flex:1;">
           <label class="muted">Total (yds)</label>
-          <input class="input" type="number" id="editClubTotal" />
+          <input class="input" type="number" id="editClubTotal" placeholder="0 for Putter" />
         </div>
       </div>
       <label class="muted">Typical Miss / Dispersion</label>
@@ -744,6 +748,7 @@
         <button class="btn primary block" id="saveClubBtn">Save</button>
         <button class="btn block" id="cancelClubBtn">Cancel</button>
       </div>
+      <button class="btn danger block" id="deleteClubBtn" style="margin-top:8px;">🗑 Remove Club from Bag</button>
     </div>
   </div>
 
@@ -1883,18 +1888,37 @@
     });
 
     // ---------- MY BAG ----------
-    let editingClubIdx = null;
+    let editingClubIdx = null; // null means adding a new club
+
+    function sortBagByCarry() {
+      state.bag.sort((a, b) => {
+        const ca = a.carry || 0;
+        const cb = b.carry || 0;
+        if (ca === 0 && cb === 0) return 0;
+        if (ca === 0) return 1;
+        if (cb === 0) return -1;
+        return cb - ca;
+      });
+    }
+
     function renderBag() {
+      const count = state.bag.length;
+      document.getElementById('bagTitleCount').textContent = `My Bag & Gapping (${count} ${count === 1 ? 'Club' : 'Clubs'})`;
       const maxCarry = Math.max(...state.bag.map(c => c.carry || 0), 280);
-      document.getElementById('bagList').innerHTML = state.bag.map((c, idx) => {
+      const listEl = document.getElementById('bagList');
+      if (!count) {
+        listEl.innerHTML = `<div class="muted" style="text-align:center; padding:24px 8px;">Your bag is empty. Tap <strong>+ Add Club</strong> above to add your clubs.</div>`;
+        return;
+      }
+      listEl.innerHTML = state.bag.map((c, idx) => {
         const next = state.bag[idx + 1];
         const gap = (c.carry > 0 && next && next.carry > 0) ? (c.carry - next.carry) : null;
         const pct = c.carry ? Math.round((c.carry / maxCarry) * 100) : 0;
         return `
           <div class="club-row" style="cursor:pointer;" onclick="openClubEdit(${idx})">
-            <div style="font-weight:800;">${c.name}</div>
+            <div style="font-weight:800;">${c.name.replace(/</g,'&lt;')}</div>
             <div>
-              <div style="font-size:0.78rem; color:var(--muted);">${c.spec} ${c.miss ? '• ' + c.miss : ''}</div>
+              <div style="font-size:0.78rem; color:var(--muted);">${(c.spec || '').replace(/</g,'&lt;')} ${c.miss ? '• ' + c.miss.replace(/</g,'&lt;') : ''}</div>
               ${c.carry ? `<div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>` : ''}
             </div>
             <div style="text-align:right; font-weight:800;">${c.carry || '—'}</div>
@@ -1904,26 +1928,77 @@
       }).join('');
     }
 
+    document.getElementById('addClubBtn').addEventListener('click', () => {
+      editingClubIdx = null;
+      document.getElementById('clubModalTitle').textContent = 'Add New Club';
+      document.getElementById('editClubName').value = '';
+      document.getElementById('editClubSpec').value = '';
+      document.getElementById('editClubCarry').value = '';
+      document.getElementById('editClubTotal').value = '';
+      document.getElementById('editClubMiss').value = '';
+      document.getElementById('deleteClubBtn').style.display = 'none';
+      document.getElementById('clubModal').classList.add('open');
+      setTimeout(() => document.getElementById('editClubName').focus(), 50);
+    });
+
     window.openClubEdit = function(idx) {
       editingClubIdx = idx;
       const c = state.bag[idx];
       document.getElementById('clubModalTitle').textContent = `Edit ${c.name}`;
-      document.getElementById('editClubSpec').value = c.spec;
-      document.getElementById('editClubCarry').value = c.carry;
-      document.getElementById('editClubTotal').value = c.total;
+      document.getElementById('editClubName').value = c.name || '';
+      document.getElementById('editClubSpec').value = c.spec || '';
+      document.getElementById('editClubCarry').value = c.carry || '';
+      document.getElementById('editClubTotal').value = c.total || '';
       document.getElementById('editClubMiss').value = c.miss || '';
+      document.getElementById('deleteClubBtn').style.display = 'inline-flex';
       document.getElementById('clubModal').classList.add('open');
     };
+
     document.getElementById('saveClubBtn').addEventListener('click', () => {
-      if (editingClubIdx === null) return;
-      const c = state.bag[editingClubIdx];
-      c.spec = document.getElementById('editClubSpec').value.trim();
-      c.carry = parseInt(document.getElementById('editClubCarry').value, 10) || 0;
-      c.total = parseInt(document.getElementById('editClubTotal').value, 10) || 0;
-      c.miss = document.getElementById('editClubMiss').value.trim();
-      saveState(); renderBag();
+      const name = document.getElementById('editClubName').value.trim();
+      if (!name) {
+        alert('Please enter a club name (e.g., 5-Wood or 7-Iron).');
+        return;
+      }
+      const spec = document.getElementById('editClubSpec').value.trim();
+      const carry = parseInt(document.getElementById('editClubCarry').value, 10) || 0;
+      const total = parseInt(document.getElementById('editClubTotal').value, 10) || 0;
+      const miss = document.getElementById('editClubMiss').value.trim();
+
+      if (editingClubIdx === null) {
+        state.bag.push({
+          id: 'club_' + Date.now(),
+          name,
+          spec,
+          carry,
+          total,
+          miss
+        });
+      } else {
+        const c = state.bag[editingClubIdx];
+        c.name = name;
+        c.spec = spec;
+        c.carry = carry;
+        c.total = total;
+        c.miss = miss;
+      }
+      sortBagByCarry();
+      saveState();
+      renderBag();
       document.getElementById('clubModal').classList.remove('open');
     });
+
+    document.getElementById('deleteClubBtn').addEventListener('click', () => {
+      if (editingClubIdx === null) return;
+      const c = state.bag[editingClubIdx];
+      if (confirm(`Remove "${c.name}" from your bag?`)) {
+        state.bag.splice(editingClubIdx, 1);
+        saveState();
+        renderBag();
+        document.getElementById('clubModal').classList.remove('open');
+      }
+    });
+
     document.getElementById('cancelClubBtn').addEventListener('click', () => {
       document.getElementById('clubModal').classList.remove('open');
     });
