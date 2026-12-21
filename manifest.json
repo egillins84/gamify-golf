@@ -1,7 +1,7 @@
 {
   "name": "Gamify Golf Training App",
   "short_name": "Gamify Golf",
-  "description": "Offline-first personal golf training app with gamified drills, 3:1 full-swing & 2:1 short-game tempo metronome, TrackMan TPS v10.4 session playbook with phase-switch alerts, swing log, and bag gapping.",
+  "description": "Offline-first personal golf training app with gamified drills, 3:1 & 2:1 Pocket Mode tempo metronome, Shot Types mechanics guide, TrackMan TPS v10.4 session playbook, swing log, and bag gapping.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -145,16 +145,116 @@
     /* Bottom Navigation */
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
-      display: grid; grid-template-columns: repeat(4, 1fr);
+      display: grid; grid-template-columns: repeat(5, 1fr);
       background: var(--surface);
       border-top: 1px solid var(--border);
-      padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+      padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
     }
     .nav-btn {
       background: none; border: none; color: var(--muted);
       display: flex; flex-direction: column; align-items: center; gap: 3px;
-      padding: 6px 4px; border-radius: 12px; cursor: pointer;
-      font-size: 0.72rem; font-weight: 600;
+      padding: 6px 2px; border-radius: 12px; cursor: pointer;
+      font-size: 0.67rem; font-weight: 600; white-space: nowrap;
+    }
+
+    /* Shot Types Visual Stance Diagram & Guide */
+    .stance-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin: 8px 0;
+    }
+    .stance-track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--border);
+      margin: 10px 6px 8px;
+    }
+    .stance-center-tick {
+      position: absolute;
+      left: 50%;
+      top: -4px;
+      width: 2px;
+      height: 18px;
+      background: var(--muted);
+      opacity: 0.55;
+      transform: translateX(-50%);
+    }
+    .stance-ball {
+      position: absolute;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      transform: translate(-50%, -50%);
+    }
+    .stance-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .setup-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .setup-cell {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+    .setup-lbl {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .setup-val {
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .mech-list {
+      margin: 8px 0 12px;
+      padding-left: 18px;
+    }
+    .mech-list li {
+      margin-bottom: 7px;
+      font-size: 0.88rem;
+      line-height: 1.4;
+    }
+    .shot-modal-box {
+      max-width: 560px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+    .cue-box {
+      background: var(--accent-soft);
+      border: 1px solid rgba(16,185,129,0.35);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+    }
+    .fix-box {
+      background: rgba(245,158,11,0.10);
+      border: 1px solid rgba(245,158,11,0.32);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 0.84rem;
     }
     .nav-btn span.ico { font-size: 1.2rem; line-height: 1; }
     .nav-btn.active { color: var(--accent-strong); background: var(--accent-soft); }
@@ -493,6 +593,16 @@
       </div>
     </section>
 
+    <!-- TAB 5: SHOT TYPES -->
+    <section id="tab-shots" class="tab-pane">
+      <div class="pills" id="shotFilters">
+        <button class="pill active" data-cat="All">All (9)</button>
+        <button class="pill" data-cat="Shot Shaping">Shot Shaping (3)</button>
+        <button class="pill" data-cat="Short Game">Short Game (6)</button>
+      </div>
+      <div class="drills-grid" id="shotsGrid"></div>
+    </section>
+
     <!-- TAB 3: SWING LOG -->
     <section id="tab-log" class="tab-pane">
       <div class="dual-grid">
@@ -560,6 +670,7 @@
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="drills"><span class="ico">🎯</span>Drills</button>
     <button class="nav-btn" data-tab="practice"><span class="ico">⏱️</span>Practice</button>
+    <button class="nav-btn" data-tab="shots"><span class="ico">📖</span>Shot Types</button>
     <button class="nav-btn" data-tab="log"><span class="ico">📝</span>Swing Log</button>
     <button class="nav-btn" data-tab="bag"><span class="ico">🏌️</span>My Bag</button>
   </nav>
@@ -632,6 +743,49 @@
       <div class="row">
         <button class="btn primary block" id="saveClubBtn">Save</button>
         <button class="btn block" id="cancelClubBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="shotModal">
+    <div class="modal-box shot-modal-box">
+      <div class="space-between" style="margin-bottom:8px;">
+        <div>
+          <span class="badge accent" id="shotModalCat">Shot Shaping</span>
+          <span class="badge info" id="shotModalTempo" style="margin-left:4px;">3:1 Tempo</span>
+        </div>
+        <button class="btn sm" id="closeShotModalTop">✕</button>
+      </div>
+      <h3 style="margin:4px 0 4px; font-size:1.2rem;" id="shotModalTitle">Shot Name</h3>
+      <p class="muted" style="margin:0 0 10px;" id="shotModalUse"></p>
+
+      <div class="stance-box">
+        <div class="space-between" style="margin-bottom:2px;">
+          <span class="setup-lbl" style="margin:0;">Ball Placement (RH)</span>
+          <span style="font-size:0.78rem; font-weight:800; color:var(--accent-strong);" id="shotModalBallText"></span>
+        </div>
+        <div class="stance-track">
+          <div class="stance-center-tick"></div>
+          <div class="stance-ball" id="shotModalBallDot" style="left:50%;"></div>
+        </div>
+        <div class="stance-labels">
+          <span>Lead Foot</span>
+          <span>Center</span>
+          <span>Trail Foot</span>
+        </div>
+      </div>
+
+      <div class="setup-grid" id="shotModalSetupGrid"></div>
+
+      <div class="setup-lbl" style="margin-top:10px;">Execution Mechanics</div>
+      <ol class="mech-list" id="shotModalMechanics"></ol>
+
+      <div class="cue-box" id="shotModalCue"></div>
+      <div class="fix-box" id="shotModalFix"></div>
+
+      <div class="row" style="flex-wrap:wrap;">
+        <button class="btn primary block" style="flex:1;" id="shotPinKeyBtn">📌 Pin Feel to Swing Log</button>
+        <button class="btn block" style="flex:1;" id="shotOpenTempoBtn">⏱️ Practice Tempo</button>
       </div>
     </div>
   </div>
@@ -1799,7 +1953,323 @@
       document.getElementById('backupModal').classList.remove('open');
     });
 
+    // ---------- SHOT TYPES LIBRARY ----------
+    const SHOT_TYPES = [
+      {
+        id: 'fade',
+        cat: 'Shot Shaping',
+        name: 'Controlled Fade',
+        tempo: '3:1',
+        clubs: 'Driver – 9i',
+        use: 'Left-to-right curve (RH) that lands softly with less rollout. Ideal for tight fairways and right-side pins.',
+        ballPct: 34,
+        ballText: '1–2 balls forward of center',
+        weight: '55% Lead / 45% Trail',
+        stance: 'Slightly open (aim left of target)',
+        face: 'Aimed at final target (open to path)',
+        shaftLean: 'Neutral / slightly weaker grip',
+        mechanics: [
+          'Aim your feet, hips, and shoulders slightly left of your target while keeping the clubface aimed at the final target.',
+          'Make your normal swing straight along your body/foot line (creates a controlled out-to-in path across the face).',
+          'Hold your lead wrist angle through impact without flipping the toe closed, finishing slightly higher and balanced.'
+        ],
+        cue: 'TrackMan / Feel: Club Path slightly negative (e.g. -3°), Face-to-Path positive (+1.5° to +2.5°). Feel your lead wrist stay flat toward the target.',
+        fix: 'Over-slicing? Make sure your clubface is aimed at the target—not right of it—and rotate your chest all the way through.',
+        pinKey: 'Fade: Ball slightly forward, stance open left, face at target, swing along body line and hold lead wrist.'
+      },
+      {
+        id: 'draw',
+        cat: 'Shot Shaping',
+        name: 'Controlled Draw',
+        tempo: '3:1',
+        clubs: 'Driver – 9i',
+        use: 'Right-to-left curve (RH) with a lower, penetrating flight and extra rollout. Great for dogleg lefts and added distance.',
+        ballPct: 58,
+        ballText: '1 ball back of center',
+        weight: '50% Lead / 50% Trail',
+        stance: 'Slightly closed (aim right of target)',
+        face: 'Aimed at target (closed to path)',
+        shaftLean: 'Slightly stronger grip / slight lean',
+        mechanics: [
+          'Aim your feet, hips, and shoulders slightly right of the target while keeping the clubface pointed at the target (or slightly right of it).',
+          'Rotate around your trail hip on the backswing and swing out along your body line (inside-to-out path).',
+          'Keep your chest rotating through impact and allow the clubface to release naturally through the ball.'
+        ],
+        cue: 'TrackMan / Feel: Club Path positive (e.g. +3° to +4°), Face-to-Path negative (-1.5° to -2°). Swing out toward right field.',
+        fix: 'Snap-hooking? Check that the face is not shut to the target at address, and do not stall your body rotation at impact.',
+        pinKey: 'Draw: Ball slightly back, stance closed right, face at target, swing inside-out along body line and keep rotating.'
+      },
+      {
+        id: 'punch',
+        cat: 'Shot Shaping',
+        name: 'Punch / Stinger',
+        tempo: '3:1',
+        clubs: '3i – 8i (take 1–2 extra clubs)',
+        use: 'Low, piercing trajectory that stays under tree branches and cuts through strong headwinds.',
+        ballPct: 68,
+        ballText: 'Back of center (inside trail foot)',
+        weight: '60% Lead / 40% Trail',
+        stance: 'Slightly narrower, square to target',
+        face: 'Square (delofted by forward hands)',
+        shaftLean: 'Strong forward shaft lean; choke down 1"',
+        mechanics: [
+          'Take 1–2 clubs more than normal, grip down an inch, and set your hands clearly ahead of the ball.',
+          'Make a compact 3/4 backswing with quiet wrists and keep your weight favoring your lead foot.',
+          'Strike ball-first with forward shaft lean and abbreviate your follow-through—stop your hands chest-high to keep flight low.'
+        ],
+        cue: 'TrackMan / Feel: Lower Dynamic Loft and Spin Rate to stop the ball from ballooning into the wind. Swing smooth at 75–80%.',
+        fix: 'Still launching too high? Do not swing harder—harder swings add spin. Take an extra club and hold the finish low.',
+        pinKey: 'Punch: Extra club, choke down, ball back, 60% lead weight, 3/4 backswing, low chest-high finish.'
+      },
+      {
+        id: 'bump-run',
+        cat: 'Short Game',
+        name: 'Bump & Run (Low Chip)',
+        tempo: '2:1',
+        clubs: '8i, 9i, or PW',
+        use: 'Highest-percentage greenside shot when you have plenty of green to work with and no obstacle to carry.',
+        ballPct: 70,
+        ballText: 'Inside trail foot',
+        weight: '70% Lead / 30% Trail (fixed)',
+        stance: 'Narrow, slightly open',
+        face: 'Square to target',
+        shaftLean: 'Handle forward, heel slightly up',
+        mechanics: [
+          'Stand close to the ball, choke down near the steel, and set 70% of your weight on your lead foot (keep it there the whole stroke).',
+          'Use a putting-style shoulder rock with zero wrist hinge—let the loft of the iron lift the ball onto the green.',
+          'Keep the handle moving smoothly through impact; control distance purely by the length of your backswing.'
+        ],
+        cue: 'Feel: Treat it like a long putt. Minimal air time, maximum predictable roll. Use 2:1 tempo (16/8).',
+        fix: 'Chunking it? Do not shift weight to your back foot—keep your sternum directly over or ahead of the ball.',
+        pinKey: 'Bump & Run: 8i/9i/PW, ball off trail foot, 70% lead weight, putting stroke with zero wrist hinge.'
+      },
+      {
+        id: 'chip',
+        cat: 'Short Game',
+        name: 'Standard Chip',
+        tempo: '2:1',
+        clubs: 'PW, 50° GW, or 54° SW',
+        use: 'Versatile greenside shot with roughly a 50/50 carry-to-roll ratio for tight fringes and medium pins.',
+        ballPct: 58,
+        ballText: 'Just back of center',
+        weight: '65% Lead / 35% Trail',
+        stance: 'Narrow & slightly open',
+        face: 'Square to target',
+        shaftLean: 'Slight forward lean (toward lead pocket)',
+        mechanics: [
+          'Choke down 1–2 inches with a light grip and lean 65% of your weight onto your lead side.',
+          'Take the club back with a small, natural wrist hinge and keep your arms connected to your chest.',
+          'Rotate your chest through the ball rather than flipping with your hands; finish low with the club pointing at the target.'
+        ],
+        cue: 'Feel: Pick a specific landing spot on the green (not the hole) and brush the grass right under the ball.',
+        fix: 'Blading it thin? Keep your head and spine height steady through impact instead of peeking early.',
+        pinKey: 'Standard Chip: Ball just back of center, 65% lead weight, rotate chest through, focus on landing spot.'
+      },
+      {
+        id: 'pitch',
+        cat: 'Short Game',
+        name: 'Soft Pitch (30–60 yds)',
+        tempo: '2:1',
+        clubs: '54° SW or 58° LW',
+        use: 'Higher trajectory with soft landing to carry bunkers, rough, or false fronts and settle near the pin.',
+        ballPct: 46,
+        ballText: 'Center to slightly forward',
+        weight: '60% Lead / 40% Trail',
+        stance: 'Medium-narrow, slightly open',
+        face: 'Square to slightly open (engage bounce)',
+        shaftLean: 'Neutral handle (minimal forward lean)',
+        mechanics: [
+          'Keep the shaft nearly vertical at setup so the sole bounce—not the sharp leading edge—contacts the turf.',
+          'Swing back smoothly with a natural wrist hinge to 9:00 or 10:30 using a relaxed 2:1 rhythm.',
+          'Turn your chest toward the target and let the clubhead glide through the grass to a balanced waist-high finish.'
+        ],
+        cue: 'TrackMan / Feel: Let the bounce thump the turf. Pair with 2:1 Tempo (16/8 or 18/9) to prevent rushing.',
+        fix: 'Digging/fatting? Avoid pushing your hands too far forward at address—forward lean hides the bounce.',
+        pinKey: 'Soft Pitch: Ball center-forward, neutral shaft to use bounce, smooth 2:1 tempo, rotate chest to finish.'
+      },
+      {
+        id: 'flop',
+        cat: 'Short Game',
+        name: 'High Flop Shot',
+        tempo: '2:1',
+        clubs: '58° or 60° Lob Wedge',
+        use: 'Ultra-high, soft-landing lob to clear a tall bunker lip or tree and stop almost dead on a tight pin.',
+        ballPct: 26,
+        ballText: 'Forward, inside lead heel',
+        weight: '55% Lead / 45% Trail',
+        stance: 'Wide & open; lower hands slightly',
+        face: 'Laid wide open BEFORE gripping',
+        shaftLean: 'Zero forward lean (neutral / slightly back)',
+        mechanics: [
+          'Open the clubface wide first, THEN take your grip—never twist the face open with your hands after gripping.',
+          'Widen your stance, lower your hands slightly, and make a fuller, steeper backswing with early wrist hinge.',
+          'Commit to speed: slide the open clubface right underneath the ball without decelerating, finishing high with the face pointing to the sky.'
+        ],
+        cue: 'Feel: Full swing speed for a short distance. Keep your eyes locked on the grass directly underneath the ball.',
+        fix: 'Blading it over the green? Never quit or decelerate—slowing down makes the leading edge pop up into the equator of the ball.',
+        pinKey: 'Flop: Open face BEFORE gripping, ball off lead heel, wide open stance, commit to speed and finish face to sky.'
+      },
+      {
+        id: 'low-spinner',
+        cat: 'Short Game',
+        name: 'Low Spinner (Hop & Stop)',
+        tempo: '2:1',
+        clubs: '54° SW or 58° LW',
+        use: 'Low-launching wedge from a tight fairway lie that takes one aggressive hop and checks hard.',
+        ballPct: 64,
+        ballText: 'Back of center',
+        weight: '65% Lead / 35% Trail',
+        stance: 'Slightly open, quiet lower body',
+        face: 'Slightly open at setup, held open through',
+        shaftLean: 'Moderate forward lean',
+        mechanics: [
+          'Only play from a clean, tight lie with dry, clean grooves (wet grass or rough kills friction and spin).',
+          'Hinge your wrists crisply on a compact backswing and hit down cleanly ball-first to pinch the ball on the lower grooves.',
+          'Hold the clubface slightly open through a low, sawed-off finish—do not let the toe roll over.'
+        ],
+        cue: 'TrackMan / Feel: Launch 26°–32° with high Spin Rate. Crisp ball-then-turf strike with a low held-off finish.',
+        fix: 'Ball releasing too much? Check that you are not closing the toe through impact, and verify the lie is clean.',
+        pinKey: 'Low Spinner: Clean lie, ball back, slightly open face, pinch ball-first with a low held-off finish.'
+      },
+      {
+        id: 'bunker',
+        cat: 'Short Game',
+        name: 'Greenside Bunker (Splash)',
+        tempo: '2:1',
+        clubs: '54° SW or 58° LW',
+        use: 'Consistent, high-lofted splash out of greenside sand traps that lands softly on the green.',
+        ballPct: 28,
+        ballText: 'Forward, inside lead heel',
+        weight: '60% Lead / 40% Trail (feet dug in)',
+        stance: 'Open (aimed left of target), knees flexed',
+        face: 'Open BEFORE gripping to expose bounce',
+        shaftLean: 'Neutral handle (no forward press)',
+        mechanics: [
+          'Open the clubface before gripping, dig your feet slightly into the sand for stability, and keep 60% weight on your lead foot.',
+          'Pick a spot 1.5 to 2 inches BEHIND the ball—that sand is your target, not the golf ball itself.',
+          'Hinge your wrists on the backswing and accelerate aggressively through the sand, splashing it onto the green with a full high finish.'
+        ],
+        cue: 'Feel: Imagine sliding the club under a dollar bill beneath the ball and throwing the sand onto the green.',
+        fix: 'Leaving it in the bunker? Keep accelerating through the sand to a full finish—stopping at impact kills the splash.',
+        pinKey: 'Bunker: Open face before gripping, ball off lead heel, 60% lead weight, splash sand 2" behind ball to high finish.'
+      }
+    ];
+
+    let currentShotCat = 'All';
+    let activeShotId = null;
+
+    function renderShots() {
+      const grid = document.getElementById('shotsGrid');
+      const list = currentShotCat === 'All' ? SHOT_TYPES : SHOT_TYPES.filter(s => s.cat === currentShotCat);
+      grid.innerHTML = list.map(s => `
+        <div class="drill-card" onclick="openShotModal('${s.id}')">
+          <div>
+            <div class="drill-meta">
+              <span class="badge">${s.cat}</span>
+              <span class="badge info">${s.tempo} Tempo</span>
+            </div>
+            <div class="drill-name">${s.name}</div>
+            <div class="muted" style="margin-bottom:8px;">${s.use}</div>
+            <div class="stance-box" style="margin:6px 0 4px; padding:8px 10px;">
+              <div class="space-between">
+                <span style="font-size:0.68rem; font-weight:700; color:var(--muted); text-transform:uppercase;">Ball Position</span>
+                <span style="font-size:0.72rem; font-weight:700; color:var(--accent-strong);">${s.ballText}</span>
+              </div>
+              <div class="stance-track" style="height:7px; margin:8px 4px 6px;">
+                <div class="stance-center-tick" style="height:13px; top:-3px;"></div>
+                <div class="stance-ball" style="left:${s.ballPct}%; width:14px; height:14px;"></div>
+              </div>
+              <div class="stance-labels" style="font-size:0.62rem;">
+                <span>Lead</span><span>Center</span><span>Trail</span>
+              </div>
+            </div>
+          </div>
+          <div class="space-between" style="margin-top:6px;">
+            <span class="muted" style="font-size:0.76rem;">${s.clubs}</span>
+            <span class="btn primary sm">Mechanics →</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.querySelectorAll('#shotFilters .pill').forEach(p => {
+      p.addEventListener('click', () => {
+        currentShotCat = p.dataset.cat;
+        document.querySelectorAll('#shotFilters .pill').forEach(x => x.classList.toggle('active', x === p));
+        renderShots();
+      });
+    });
+
+    window.openShotModal = function(id) {
+      const s = SHOT_TYPES.find(x => x.id === id);
+      if (!s) return;
+      activeShotId = id;
+      document.getElementById('shotModalCat').textContent = s.cat;
+      document.getElementById('shotModalTempo').textContent = `${s.tempo} Tempo`;
+      document.getElementById('shotModalTitle').textContent = s.name;
+      document.getElementById('shotModalUse').textContent = s.use;
+      document.getElementById('shotModalBallText').textContent = s.ballText;
+      document.getElementById('shotModalBallDot').style.left = `${s.ballPct}%`;
+
+      document.getElementById('shotModalSetupGrid').innerHTML = `
+        <div class="setup-cell"><div class="setup-lbl">Recommended Clubs</div><div class="setup-val">${s.clubs}</div></div>
+        <div class="setup-cell"><div class="setup-lbl">Weight Split</div><div class="setup-val">${s.weight}</div></div>
+        <div class="setup-cell"><div class="setup-lbl">Stance / Alignment</div><div class="setup-val">${s.stance}</div></div>
+        <div class="setup-cell"><div class="setup-lbl">Clubface</div><div class="setup-val">${s.face}</div></div>
+        <div class="setup-cell" style="grid-column:1/-1;"><div class="setup-lbl">Shaft Lean / Grip</div><div class="setup-val">${s.shaftLean}</div></div>
+      `;
+
+      document.getElementById('shotModalMechanics').innerHTML = s.mechanics.map(m => `<li>${m}</li>`).join('');
+      document.getElementById('shotModalCue').innerHTML = `<strong>🎯 Key Feel / TrackMan:</strong> ${s.cue}`;
+      document.getElementById('shotModalFix').innerHTML = `<strong>🔧 Quick Fix:</strong> ${s.fix}`;
+      document.getElementById('shotOpenTempoBtn').textContent = `⏱️ Practice ${s.tempo} Tempo`;
+
+      document.getElementById('shotModal').classList.add('open');
+    };
+
+    document.getElementById('closeShotModalTop').addEventListener('click', () => {
+      document.getElementById('shotModal').classList.remove('open');
+    });
+    document.getElementById('shotModal').addEventListener('click', (e) => {
+      if (e.target.id === 'shotModal') document.getElementById('shotModal').classList.remove('open');
+    });
+
+    document.getElementById('shotPinKeyBtn').addEventListener('click', () => {
+      const s = SHOT_TYPES.find(x => x.id === activeShotId);
+      if (!s) return;
+      const catMap = s.cat === 'Short Game' ? 'Wedges' : 'Irons';
+      const item = {
+        id: String(Date.now()),
+        cat: catMap,
+        text: s.pinKey,
+        date: new Date().toLocaleDateString()
+      };
+      state.logs.unshift(item);
+      state.pinnedLogId = item.id;
+      saveState();
+      renderLogs();
+      document.getElementById('shotModal').classList.remove('open');
+      showPhaseBanner('SWING KEY PINNED', s.name, 'Saved & pinned to your Swing Log.', '📌', 4000);
+    });
+
+    document.getElementById('shotOpenTempoBtn').addEventListener('click', () => {
+      const s = SHOT_TYPES.find(x => x.id === activeShotId);
+      if (!s) return;
+      tempoMode = s.tempo;
+      tempoBackFrames = TEMPO_MODES[tempoMode].defaultBack;
+      renderTempoUI();
+      if (tempoRunning) {
+        updateMediaSessionMetadata();
+        runTempoRep(true);
+      }
+      document.getElementById('shotModal').classList.remove('open');
+      // Switch to Practice tab
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'practice'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-practice'));
+    });
+
     // Initial Render
+    renderShots();
     renderTempoUI();
     renderDrills();
     renderTpsPlaybook();
